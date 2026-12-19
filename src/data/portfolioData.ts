@@ -13,7 +13,6 @@ import type {
 export const PORTFOLIO_OWNER = {
   brandName: 'Muhammad Nadzha',
   handle: 'Nadzz677',
-  displayHandle: 'Nadzz67',
   role: 'Full-Stack, Rust & Mobile Builder',
   location: 'Open to Collabs & Remote',
   email: 'nadzhaa254@gmail.com',
@@ -58,7 +57,7 @@ export const DEVELOPMENT_PHASES: DevelopmentPhase[] = [
     summary:
       'Every project starts by defining the exact human problem, core user journeys, edge cases, and non-negotiable constraints like offline support or privacy guarantees before a single line of code is written.',
     deliverable: 'Scoped feature map, user flows, and clear MVP boundaries',
-    tools: ['Architecture Notes', 'Google Antigravity', 'GitHub Issues'],
+    tools: ['Architecture Notes', 'System Diagrams', 'GitHub Issues'],
     outcome: 'Eliminates scope creep early and ensures every screen solves a real need.',
   },
   {
@@ -205,7 +204,6 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     categoryLabel: 'Mobile & Full-Stack',
     timeframe: '2026',
     role: 'Creator & Full-Stack Engineer',
-    prominence: 'featured',
     screenFormat: 'mobile',
     image: '/assets/aistudio/image_ce14f176.png',
     imageAlt: 'STOA mobile app screen showing Morning Reflection, Marcus Aurelius axiom of the day, and bottom navigation',
@@ -353,7 +351,6 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     categoryLabel: 'Privacy & Offline PWA',
     timeframe: '2026',
     role: 'Creator & Systems Engineer',
-    prominence: 'standard',
     screenFormat: 'desktop',
     image: '/assets/aistudio/image_ae31127e.png',
     imageAlt: 'ExifZero web app interface for local Rust and WebAssembly GPS and camera metadata scrubbing',
@@ -488,7 +485,6 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     categoryLabel: 'Privacy & Offline PWA',
     timeframe: '2026',
     role: 'Creator & Frontend Engineer',
-    prominence: 'standard',
     screenFormat: 'desktop',
     image: '/assets/aistudio/image_274714be.png',
     imageAlt: 'BurnerQR Studio desktop workbench showing Wi-Fi credentials form, 10 theme presets, and live QR preview card',
@@ -618,7 +614,6 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     categoryLabel: 'Mobile & Full-Stack',
     timeframe: '2026',
     role: 'Creator & Cross-Platform Engineer',
-    prominence: 'standard',
     screenFormat: 'mobile',
     image: '/assets/aistudio/image_ac33f611.png',
     imageAlt: 'IVE Dive Archive mobile app home screen with member showcase, Renegade mini-player, and bottom navigation',

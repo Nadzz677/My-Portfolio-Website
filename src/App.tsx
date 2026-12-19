@@ -3,18 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
 import { CollaborationSection } from './components/CollaborationSection';
-import { CommandPalette } from './components/CommandPalette';
 import { Footer } from './components/Footer';
 import { GitHubExplorer } from './components/GitHubExplorer';
 import { HeroSection } from './components/HeroSection';
 import { InteractiveDotBackground } from './components/InteractiveDotBackground';
 import { Navbar } from './components/Navbar';
-import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { ProjectShowcase } from './components/ProjectShowcase';
-import { ResumeModal } from './components/ResumeModal';
 import { TechStackOrbit } from './components/TechStackOrbit';
 import { Toast } from './components/Toast';
 import {
@@ -35,6 +32,23 @@ import type {
   ProjectCategory,
   RepoLanguagesMap,
 } from './types/portfolio';
+import { copyTextToClipboard } from './utils/clipboard';
+
+const ProjectDetailModal = lazy(() =>
+  import('./components/ProjectDetailModal').then((m) => ({
+    default: m.ProjectDetailModal,
+  })),
+);
+const ResumeModal = lazy(() =>
+  import('./components/ResumeModal').then((m) => ({
+    default: m.ResumeModal,
+  })),
+);
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({
+    default: m.CommandPalette,
+  })),
+);
 
 function findProjectFromUrl(): ProjectCaseStudy | null {
   try {
@@ -44,6 +58,18 @@ function findProjectFromUrl(): ProjectCaseStudy | null {
     return PROJECT_CASE_STUDIES.find((p) => p.id === id) ?? null;
   } catch {
     return null;
+  }
+}
+
+function clearProjectQueryParam(): void {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('project')) {
+      url.searchParams.delete('project');
+      window.history.replaceState({}, '', url.toString());
+    }
+  } catch {
+    // Ignore history replaceState restrictions
   }
 }
 
@@ -72,6 +98,8 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
   const modalReturnFocusRef = useRef<HTMLElement | null>(null);
   const resumeReturnFocusRef = useRef<HTMLElement | null>(null);
+  const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const paletteFocusTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -84,10 +112,10 @@ export default function App() {
   }, []);
 
   const handleCopyEmail = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(PORTFOLIO_OWNER.email);
+    const copied = await copyTextToClipboard(PORTFOLIO_OWNER.email);
+    if (copied) {
       showToast(`Copied ${PORTFOLIO_OWNER.email} to clipboard`);
-    } catch {
+    } else {
       showToast(`Email: ${PORTFOLIO_OWNER.email}`);
     }
   }, [showToast]);
@@ -99,11 +127,14 @@ export default function App() {
     document.getElementById('og-url-meta')?.setAttribute('content', cleanUrl);
   }, []);
 
-  // Cleanup toast timer
+  // Cleanup timers on unmount
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
+      }
+      if (paletteFocusTimerRef.current !== null) {
+        window.clearTimeout(paletteFocusTimerRef.current);
       }
     };
   }, []);
@@ -111,10 +142,52 @@ export default function App() {
   // Browser Back/Forward support for ?project=<id> deep-links
   useEffect(() => {
     const handlePopState = () => {
-      setSelectedProject(findProjectFromUrl());
+      const nextProject = findProjectFromUrl();
+      if (nextProject) {
+        setPaletteOpen(false);
+        setResumeOpen(false);
+      }
+      setSelectedProject(nextProject);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const cancelPendingPaletteFocus = useCallback(() => {
+    if (paletteFocusTimerRef.current !== null) {
+      window.clearTimeout(paletteFocusTimerRef.current);
+      paletteFocusTimerRef.current = null;
+    }
+    paletteReturnFocusRef.current = null;
+  }, []);
+
+  const closeCommandPalette = useCallback(() => {
+    setPaletteOpen(false);
+    const opener = paletteReturnFocusRef.current;
+    paletteReturnFocusRef.current = null;
+    if (opener) {
+      if (paletteFocusTimerRef.current !== null) {
+        window.clearTimeout(paletteFocusTimerRef.current);
+      }
+      paletteFocusTimerRef.current = window.setTimeout(() => {
+        paletteFocusTimerRef.current = null;
+        opener.focus();
+      }, 10);
+    }
+  }, []);
+
+  const openCommandPalette = useCallback((triggerEl?: HTMLElement | null) => {
+    if (paletteFocusTimerRef.current !== null) {
+      window.clearTimeout(paletteFocusTimerRef.current);
+      paletteFocusTimerRef.current = null;
+    }
+    paletteReturnFocusRef.current =
+      triggerEl ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setSelectedProject(null);
+    clearProjectQueryParam();
+    setResumeOpen(false);
+    setPaletteOpen(true);
   }, []);
 
   // Global Cmd+K / Ctrl+K shortcut for quick jump command palette
@@ -122,15 +195,22 @@ export default function App() {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setPaletteOpen((prev) => !prev);
+        if (paletteOpen) {
+          closeCommandPalette();
+        } else {
+          openCommandPalette();
+        }
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+  }, [paletteOpen, openCommandPalette, closeCommandPalette]);
 
   const openProjectModal = useCallback(
     (project: ProjectCaseStudy, triggerEl?: HTMLElement | null) => {
+      cancelPendingPaletteFocus();
+      setPaletteOpen(false);
+      setResumeOpen(false);
       if (triggerEl) {
         modalReturnFocusRef.current = triggerEl;
       }
@@ -143,7 +223,7 @@ export default function App() {
         // Ignore history pushState restrictions
       }
     },
-    [],
+    [cancelPendingPaletteFocus],
   );
 
   const navigateProjectModal = useCallback((project: ProjectCaseStudy) => {
@@ -159,15 +239,7 @@ export default function App() {
 
   const closeProjectModal = useCallback(() => {
     setSelectedProject(null);
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has('project')) {
-        url.searchParams.delete('project');
-        window.history.replaceState({}, '', url.toString());
-      }
-    } catch {
-      // Ignore history replaceState restrictions
-    }
+    clearProjectQueryParam();
     const opener = modalReturnFocusRef.current;
     if (opener) {
       window.setTimeout(() => opener.focus(), 10);
@@ -175,12 +247,19 @@ export default function App() {
     }
   }, []);
 
-  const openResumeModal = useCallback((triggerEl?: HTMLElement | null) => {
-    if (triggerEl) {
-      resumeReturnFocusRef.current = triggerEl;
-    }
-    setResumeOpen(true);
-  }, []);
+  const openResumeModal = useCallback(
+    (triggerEl?: HTMLElement | null) => {
+      cancelPendingPaletteFocus();
+      setPaletteOpen(false);
+      setSelectedProject(null);
+      clearProjectQueryParam();
+      if (triggerEl) {
+        resumeReturnFocusRef.current = triggerEl;
+      }
+      setResumeOpen(true);
+    },
+    [cancelPendingPaletteFocus],
+  );
 
   const closeResumeModal = useCallback(() => {
     setResumeOpen(false);
@@ -225,12 +304,19 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#09090B] text-[#F4F4F5] print:bg-white print:text-[#111827]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#3B82F6] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-none focus:ring-2 focus:ring-[#93C5FD]"
+      >
+        Skip to main content
+      </a>
+
       <InteractiveDotBackground />
 
       <div className="relative z-10 print:hidden">
-        <Navbar onOpenCommandPalette={() => setPaletteOpen(true)} />
+        <Navbar onOpenCommandPalette={openCommandPalette} />
 
-        <main>
+        <main id="main-content">
           <HeroSection
             profile={githubProfile}
             pinnedRepos={pinnedRepos}
@@ -272,29 +358,37 @@ export default function App() {
         <Footer />
       </div>
 
-      <ProjectDetailModal
-        project={selectedProject}
-        allProjects={PROJECT_CASE_STUDIES}
-        onClose={closeProjectModal}
-        onNavigate={navigateProjectModal}
-        onNotify={showToast}
-      />
+      <Suspense fallback={null}>
+        {selectedProject && (
+          <ProjectDetailModal
+            project={selectedProject}
+            allProjects={PROJECT_CASE_STUDIES}
+            onClose={closeProjectModal}
+            onNavigate={navigateProjectModal}
+            onNotify={showToast}
+          />
+        )}
 
-      <ResumeModal
-        open={resumeOpen}
-        onClose={closeResumeModal}
-        onNotify={showToast}
-      />
+        {resumeOpen && (
+          <ResumeModal
+            open={resumeOpen}
+            onClose={closeResumeModal}
+            onNotify={showToast}
+          />
+        )}
 
-      <CommandPalette
-        open={paletteOpen}
-        orbitPaused={orbitPaused}
-        onClose={() => setPaletteOpen(false)}
-        onSelectProject={(project) => openProjectModal(project)}
-        onOpenResume={() => openResumeModal()}
-        onCopyEmail={() => void handleCopyEmail()}
-        onToggleOrbit={() => setOrbitPaused((prev) => !prev)}
-      />
+        {paletteOpen && (
+          <CommandPalette
+            open={paletteOpen}
+            orbitPaused={orbitPaused}
+            onClose={closeCommandPalette}
+            onSelectProject={(project) => openProjectModal(project)}
+            onOpenResume={() => openResumeModal()}
+            onCopyEmail={() => void handleCopyEmail()}
+            onToggleOrbit={() => setOrbitPaused((prev) => !prev)}
+          />
+        )}
+      </Suspense>
 
       <div className="print:hidden">
         <Toast message={toastMessage} />

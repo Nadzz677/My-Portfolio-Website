@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react';
 import QRCode from 'qrcode';
 import {
+  BookOpen,
   Check,
   Download,
   Image as ImageIcon,
@@ -8,7 +16,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Upload,
 } from 'lucide-react';
 import type { ProjectDemoType } from '../types/portfolio';
@@ -185,8 +192,10 @@ interface ScannedImageInfo {
 
 function ExifZeroDemo() {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const latestInfoRef = useRef<ScannedImageInfo | null>(null);
   const [info, setInfo] = useState<ScannedImageInfo | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const revokeCurrent = useCallback((current: ScannedImageInfo | null) => {
@@ -196,11 +205,13 @@ function ExifZeroDemo() {
   }, []);
 
   useEffect(() => {
+    latestInfoRef.current = info;
+  }, [info]);
+
+  useEffect(() => {
     return () => {
-      setInfo((prev) => {
-        revokeCurrent(prev);
-        return null;
-      });
+      revokeCurrent(latestInfoRef.current);
+      latestInfoRef.current = null;
     };
   }, [revokeCurrent]);
 
@@ -266,6 +277,25 @@ function ExifZeroDemo() {
       void scrubFile(file, false);
     }
     e.target.value = '';
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void scrubFile(file, false);
+    }
   };
 
   const loadSampleImage = async () => {
@@ -369,7 +399,14 @@ function ExifZeroDemo() {
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#3F3F46] bg-[#09090B]/80 px-6 py-12 text-center hover:border-[#3B82F6] transition-colors cursor-pointer"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`flex w-full flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+            isDragOver
+              ? 'border-[#3B82F6] bg-[#3B82F6]/10'
+              : 'border-[#3F3F46] bg-[#09090B]/80 hover:border-[#3B82F6]'
+          }`}
         >
           {processing ? (
             <RefreshCw className="h-6 w-6 animate-spin text-[#60A5FA]" aria-hidden="true" />
@@ -377,7 +414,11 @@ function ExifZeroDemo() {
             <Upload className="h-6 w-6 text-[#60A5FA]" aria-hidden="true" />
           )}
           <p className="mt-3 text-sm font-medium text-[#F4F4F5]">
-            {processing ? 'Scrubbing metadata locally...' : 'Click to test with a local photo'}
+            {processing
+              ? 'Scrubbing metadata locally...'
+              : isDragOver
+                ? 'Release to scrub image locally'
+                : 'Drop a photo here or click to test locally'}
           </p>
           <p className="mt-1 font-mono text-xs text-[#71717A]">
             JPG · PNG · WEBP · 0 bytes uploaded
@@ -489,7 +530,7 @@ function StoaPreviewDemo() {
     <div className="space-y-5">
       <div>
         <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#60A5FA]">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Interactive Workspace Tour</span>
         </p>
         <p className="mt-1.5 text-sm leading-relaxed text-[#A1A1AA]">

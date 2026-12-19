@@ -10,7 +10,7 @@ const NAV_LINKS = [
 ];
 
 interface NavbarProps {
-  onOpenCommandPalette: () => void;
+  onOpenCommandPalette: (triggerEl?: HTMLElement | null) => void;
 }
 
 export function Navbar({ onOpenCommandPalette }: NavbarProps) {
@@ -35,6 +35,12 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
       }
 
       const probe = scrollTop + window.innerHeight * 0.3;
+      const collaborateEl = document.getElementById('collaborate');
+      if (collaborateEl && collaborateEl.offsetTop <= probe) {
+        setActiveId('');
+        return;
+      }
+
       let current = '';
       for (const link of NAV_LINKS) {
         const el = document.getElementById(link.id);
@@ -51,15 +57,33 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
       }
     };
 
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setMobileMenuOpen(false);
+      }
+      scheduleUpdate();
+    };
+
     updateScrollMetrics();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('resize', handleResize);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleNavClick = (href: string) => {
     setMobileMenuOpen(false);
@@ -116,7 +140,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={onOpenCommandPalette}
+            onClick={(e) => onOpenCommandPalette(e.currentTarget)}
             aria-label="Open quick jump menu (Command K)"
             className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#27272A] bg-[#111114]/80 px-2.5 text-xs font-medium text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#F4F4F5] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
           >

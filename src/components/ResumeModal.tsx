@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Printer, X } from 'lucide-react';
 import {
   PORTFOLIO_ABOUT,
   PORTFOLIO_OWNER,
   PROJECT_CASE_STUDIES,
+  TECH_CATEGORY_META,
+  TECH_ORBIT_ITEMS,
 } from '../data/portfolioData';
+import type { TechOrbitDiscipline } from '../types/portfolio';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { trapDialogFocus } from '../utils/focusTrap';
 
 interface ResumeModalProps {
   open: boolean;
@@ -12,16 +17,31 @@ interface ResumeModalProps {
   onNotify: (message: string) => void;
 }
 
-const RESUME_SKILLS = [
-  { group: 'Languages', items: 'Rust, TypeScript, JavaScript, SQL, HTML/CSS' },
-  { group: 'Frontend & Mobile', items: 'React 19, Svelte 5, Tailwind CSS v4, Tauri v2, Capacitor, Offline PWAs' },
-  { group: 'Backend & Runtime', items: 'Axum, Tokio, SQLx, WebAssembly (WASM), TiDB Cloud, Firebase, IndexedDB' },
-  { group: 'Design & AI Workflow', items: 'Figma, Google Stitch, Google Antigravity, Vite, Vitest, Git' },
+const DISCIPLINE_ORDER: TechOrbitDiscipline[] = [
+  'frontend',
+  'backend',
+  'mobile',
+  'database',
+  'hosting',
+  'design-ide',
 ];
 
 export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  // Auto-synced directly from the 6-discipline, 30-tool orbit taxonomy
+  const resumeSkillGroups = useMemo(
+    () =>
+      DISCIPLINE_ORDER.map((discipline) => ({
+        group: TECH_CATEGORY_META[discipline].label,
+        items: TECH_ORBIT_ITEMS.filter((item) => item.category === discipline)
+          .map((item) => item.name)
+          .join(', '),
+      })).filter((entry) => entry.items.length > 0),
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +53,9 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
+        return;
       }
+      trapDialogFocus(e, dialogRef.current);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -66,18 +88,18 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
         '',
       ]),
       'TECHNICAL SKILLS',
-      ...RESUME_SKILLS.map((s) => `${s.group}: ${s.items}`),
+      ...resumeSkillGroups.map((s) => `${s.group}: ${s.items}`),
     ];
     return lines.join('\n');
   };
 
   const handleCopyText = async () => {
-    try {
-      await navigator.clipboard.writeText(buildPlainText());
+    const ok = await copyTextToClipboard(buildPlainText());
+    if (ok) {
       setCopied(true);
       onNotify('Copied plain-text resume to clipboard');
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+    } else {
       onNotify('Copy unavailable in this browser');
     }
   };
@@ -91,6 +113,7 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
       className="animate-backdrop-enter resume-print-root fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6 backdrop-blur-sm print:static print:bg-white print:p-0"
     >
       <div
+        ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
         className="animate-modal-enter flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#27272A] bg-[#111114] shadow-2xl print:max-h-none print:rounded-none print:border-0 print:bg-white print:shadow-none"
       >
@@ -104,7 +127,7 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
               Resume / CV Preview
             </h2>
             <p className="text-xs text-[#71717A]">
-              Compiled directly from verified profile &amp; pinned GitHub work
+              Auto-synced from your live tech stack and pinned GitHub builds
             </p>
           </div>
 
@@ -112,7 +135,7 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
             <button
               type="button"
               onClick={() => void handleCopyText()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#27272A] bg-[#09090B] px-3 text-xs font-medium text-[#E4E4E7] hover:border-[#3F3F46] transition-colors cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#27272A] bg-[#09090B] px-3 text-xs font-medium text-[#E4E4E7] hover:border-[#3F3F46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
@@ -125,7 +148,7 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-3.5 text-xs font-medium text-white hover:bg-[#2563EB] transition-colors cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-3.5 text-xs font-medium text-white hover:bg-[#2563EB] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Print / PDF</span>
@@ -136,7 +159,7 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Close resume preview"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -222,8 +245,8 @@ export function ResumeModal({ open, onClose, onNotify }: ResumeModalProps) {
             <h4 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
               Technical Stack
             </h4>
-            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {RESUME_SKILLS.map((group) => (
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {resumeSkillGroups.map((group) => (
                 <div key={group.group} className="text-xs leading-relaxed">
                   <span className="font-semibold text-[#111827]">{group.group}:</span>{' '}
                   <span className="text-[#374151]">{group.items}</span>

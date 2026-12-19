@@ -210,14 +210,6 @@ const TECH_BRAND_MAP: Record<string, TechBrandVisual> = {
   },
 };
 
-export function getTechBrandGlow(techId: string): string {
-  return TECH_BRAND_MAP[techId]?.glow ?? 'rgba(59, 130, 246, 0.35)';
-}
-
-export function getTechBrandColor(techId: string): string {
-  return TECH_BRAND_MAP[techId]?.color ?? '#60A5FA';
-}
-
 interface TechLogoProps {
   techId: string;
   className?: string;

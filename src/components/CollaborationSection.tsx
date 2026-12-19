@@ -8,37 +8,12 @@ import {
   Mail,
 } from 'lucide-react';
 import { PORTFOLIO_OWNER } from '../data/portfolioData';
+import { copyTextToClipboard } from '../utils/clipboard';
 import { updateSpotlightPosition } from '../utils/spotlight';
 import { Reveal } from './Reveal';
 
 interface CollaborationSectionProps {
   onNotify: (message: string) => void;
-}
-
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall back to textarea copy below
-  }
-
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
 }
 
 export function CollaborationSection({ onNotify }: CollaborationSectionProps) {

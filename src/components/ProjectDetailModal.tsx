@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import type { ProjectCaseStudy } from '../types/portfolio';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { trapDialogFocus } from '../utils/focusTrap';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { ProjectInteractiveDemo } from './ProjectInteractiveDemo';
 import { ProjectScreenPreview } from './ProjectScreenPreview';
@@ -26,9 +28,6 @@ interface ProjectDetailModalProps {
 }
 
 type ModalTab = 'overview' | 'architecture' | 'demo';
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ProjectDetailModal({
   project,
@@ -92,26 +91,7 @@ export function ProjectDetailModal({
         return;
       }
 
-      if (event.key === 'Tab' && dialogRef.current) {
-        const focusable = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        ).filter((el) => el.offsetParent !== null);
-
-        if (focusable.length === 0) return;
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-
-        if (event.shiftKey) {
-          if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
-            event.preventDefault();
-            last.focus();
-          }
-        } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
+      trapDialogFocus(event, dialogRef.current);
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -134,12 +114,12 @@ export function ProjectDetailModal({
 
   const handleCopyDeepLink = async () => {
     const shareUrl = `${window.location.origin}${window.location.pathname}?project=${encodeURIComponent(project.id)}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    const copied = await copyTextToClipboard(shareUrl);
+    if (copied) {
       setLinkCopied(true);
       onNotify(`Copied direct link to ${project.title}`);
       window.setTimeout(() => setLinkCopied(false), 1800);
-    } catch {
+    } else {
       onNotify(shareUrl);
     }
   };
@@ -391,14 +371,18 @@ export function ProjectDetailModal({
                   {project.architecture.layers.map((layer, index) => {
                     const isHighlighted = activeLayerIndex === index;
                     return (
-                      <div
+                      <button
                         key={layer.name}
+                        type="button"
+                        aria-pressed={isHighlighted}
                         onMouseEnter={() => setActiveLayerIndex(index)}
                         onMouseLeave={() => setActiveLayerIndex(null)}
+                        onFocus={() => setActiveLayerIndex(index)}
+                        onBlur={() => setActiveLayerIndex(null)}
                         onClick={() =>
                           setActiveLayerIndex(isHighlighted ? null : index)
                         }
-                        className={`grid grid-cols-1 gap-2 rounded-lg px-3 py-4 transition-colors sm:grid-cols-12 sm:gap-6 cursor-pointer ${
+                        className={`grid w-full grid-cols-1 gap-2 rounded-lg px-3 py-4 text-left transition-colors sm:grid-cols-12 sm:gap-6 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                           isHighlighted ? 'bg-[#18181B]/90' : 'hover:bg-[#18181B]/45'
                         }`}
                       >
@@ -417,7 +401,7 @@ export function ProjectDetailModal({
                         <p className="text-sm leading-relaxed text-[#A1A1AA] sm:col-span-8">
                           {layer.details}
                         </p>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

@@ -42,7 +42,6 @@ export interface ProjectCaseStudy {
   categoryLabel: string;
   timeframe: string;
   role: string;
-  prominence: 'featured' | 'standard';
   screenFormat: 'desktop' | 'mobile';
   image: string;
   imageAlt: string;

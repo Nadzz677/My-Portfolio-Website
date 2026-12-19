@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_OWNER, PROJECT_CASE_STUDIES } from '../data/portfolioData';
 import type { ProjectCaseStudy } from '../types/portfolio';
+import { trapDialogFocus } from '../utils/focusTrap';
 
 interface CommandItem {
   id: string;
@@ -44,6 +45,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const items: CommandItem[] = useMemo(() => {
@@ -151,11 +153,23 @@ export function CommandPalette({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const timer = window.setTimeout(() => inputRef.current?.focus(), 15);
+
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      trapDialogFocus(e, dialogRef.current);
+    };
+
+    window.addEventListener('keydown', handleWindowKeyDown);
     return () => {
       window.clearTimeout(timer);
       document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleWindowKeyDown);
     };
-  }, [open]);
+  }, [open, onClose]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -187,12 +201,10 @@ export function CommandPalette({
       className="print:hidden animate-backdrop-enter fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-[12vh] backdrop-blur-sm"
     >
       <div
+        ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            onClose();
-          } else if (e.key === 'ArrowDown') {
+          if (e.key === 'ArrowDown') {
             e.preventDefault();
             setActiveIndex((i) => (filtered.length ? (i + 1) % filtered.length : 0));
           } else if (e.key === 'ArrowUp') {
