@@ -140,7 +140,7 @@ export interface TechOrbitItem {
   shortLabel: string;
   category: TechOrbitDiscipline;
   categoryLabel: string;
-  ring: 'inner' | 'outer';
+  ring: 'inner' | 'middle' | 'outer';
   angleDeg: number;
   brief: string;
   projectIds: string[];

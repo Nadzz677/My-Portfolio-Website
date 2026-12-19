@@ -19,7 +19,7 @@ interface TechStackOrbitProps {
 
 interface PositionedOrbitNode {
   item: TechOrbitItem;
-  track: 'inner' | 'outer' | 'focused';
+  track: 'inner' | 'middle' | 'outer' | 'focused';
   baseAngleDeg: number;
 }
 
@@ -33,9 +33,10 @@ const STACK_FILTERS: { id: TechOrbitCategory; label: string }[] = [
   { id: 'design-ide', label: 'Design & IDE' },
 ];
 
-const INNER_DEG_PER_SEC = 15; // Clockwise continuous orbital speed
-const OUTER_DEG_PER_SEC = -10; // Counter-clockwise continuous orbital speed
-const FOCUSED_DEG_PER_SEC = 13; // Calm single-ring speed when inspecting one discipline
+const INNER_DEG_PER_SEC = 16; // Clockwise inner core orbit
+const MIDDLE_DEG_PER_SEC = -11; // Counter-clockwise middle ring
+const OUTER_DEG_PER_SEC = 8; // Clockwise outer ecosystem ring
+const FOCUSED_DEG_PER_SEC = 13; // Smooth single-ring speed for isolated discipline
 
 const PAPER_SURFACE_STYLE =
   'radial-gradient(circle at 34% 26%, #FAF8F3 0%, #F2EFE7 64%, #E6E1D5 100%)';
@@ -92,8 +93,8 @@ export function TechStackOrbit({
   const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const pausedRef = useRef(manualPaused);
   const orbitNodesRef = useRef<PositionedOrbitNode[]>(orbitNodes);
-  const radiiRef = useRef({ inner: 130, outer: 210, focused: 176 });
-  const anglesRef = useRef({ inner: 0, outer: 0, focused: 0 });
+  const radiiRef = useRef({ inner: 116, middle: 181, outer: 244, focused: 197 });
+  const anglesRef = useRef({ inner: 0, middle: 0, outer: 0, focused: 0 });
   const positionNodesRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -108,17 +109,28 @@ export function TechStackOrbit({
     if (!stageEl) return;
 
     const updateRadii = () => {
-      const size = stageEl.clientWidth || 496;
+      const size = stageEl.clientWidth || 540;
       radiiRef.current = {
-        inner: size * 0.262,
-        outer: size * 0.424,
-        focused: size * 0.355,
+        inner: size * 0.215,
+        middle: size * 0.335,
+        outer: size * 0.452,
+        focused: size * 0.365,
       };
     };
 
     const positionNodes = () => {
-      const { inner: innerR, outer: outerR, focused: focusedR } = radiiRef.current;
-      const { inner: innerOffset, outer: outerOffset, focused: focusedOffset } = anglesRef.current;
+      const {
+        inner: innerR,
+        middle: middleR,
+        outer: outerR,
+        focused: focusedR,
+      } = radiiRef.current;
+      const {
+        inner: innerOffset,
+        middle: middleOffset,
+        outer: outerOffset,
+        focused: focusedOffset,
+      } = anglesRef.current;
 
       for (const node of orbitNodesRef.current) {
         const el = nodeRefs.current[node.item.id];
@@ -129,6 +141,9 @@ export function TechStackOrbit({
         if (node.track === 'inner') {
           radius = innerR;
           offset = innerOffset;
+        } else if (node.track === 'middle') {
+          radius = middleR;
+          offset = middleOffset;
         } else if (node.track === 'focused') {
           radius = focusedR;
           offset = focusedOffset;
@@ -167,6 +182,7 @@ export function TechStackOrbit({
 
       if (!pausedRef.current) {
         anglesRef.current.inner = (anglesRef.current.inner + INNER_DEG_PER_SEC * dt) % 360;
+        anglesRef.current.middle = (anglesRef.current.middle + MIDDLE_DEG_PER_SEC * dt) % 360;
         anglesRef.current.outer = (anglesRef.current.outer + OUTER_DEG_PER_SEC * dt) % 360;
         anglesRef.current.focused = (anglesRef.current.focused + FOCUSED_DEG_PER_SEC * dt) % 360;
         positionNodes();
@@ -280,11 +296,11 @@ export function TechStackOrbit({
           </div>
         </Reveal>
 
-        {/* Center: Dynamic Concentric Circular Orbit Stage with Warm Matte Paper Medallions */}
+        {/* Center: Dynamic 3-Ring / Focused Single-Ring Orbit Stage with Warm Matte Paper Medallions */}
         <div className="mt-10 flex items-center justify-center">
           <div
             ref={stageRef}
-            className="relative h-[352px] w-[352px] sm:h-[496px] sm:w-[496px] select-none"
+            className="relative h-[364px] w-[364px] sm:h-[540px] sm:w-[540px] select-none"
           >
             {/* Subtle Ambient Center Glow Tinted to Active Category Rim */}
             <div
@@ -293,30 +309,35 @@ export function TechStackOrbit({
               className="pointer-events-none absolute inset-[26%] rounded-full opacity-35 blur-3xl transition-colors duration-300"
             />
 
-            {/* Orbital Hairline Tracks: Dual Rings in All View, Single Focal Ring in Category View */}
+            {/* Orbital Hairline Tracks: 3 Rings in All View, Single Focal Ring in Category View */}
             {isFocusedMode ? (
               <>
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-[88%] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]/50"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[90%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]/50"
                 />
                 <div
                   aria-hidden="true"
                   style={{ borderColor: `${focusedCategoryMeta.rimColor}55` }}
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-[71%] w-[71%] -translate-x-1/2 -translate-y-1/2 rounded-full border transition-colors duration-300"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[73%] w-[73%] -translate-x-1/2 -translate-y-1/2 rounded-full border transition-colors duration-300"
                 />
               </>
             ) : (
               <>
-                {/* Outer Hairline Track (diameter = 84.8% of stage) */}
+                {/* Outer Hairline Track (diameter = 90.4% of stage) */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-[84.8%] w-[84.8%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[90.4%] w-[90.4%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]"
                 />
-                {/* Inner Hairline Track (diameter = 52.4% of stage) */}
+                {/* Middle Hairline Track (diameter = 67% of stage) */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-[52.4%] w-[52.4%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[67%] w-[67%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]/85"
+                />
+                {/* Inner Hairline Track (diameter = 43% of stage) */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[43%] w-[43%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]"
                 />
               </>
             )}
@@ -327,27 +348,27 @@ export function TechStackOrbit({
                 borderColor: `${activeCategoryMeta.rimColor}88`,
                 boxShadow: `0 0 34px ${activeCategoryMeta.glowColor}`,
               }}
-              className="absolute left-1/2 top-1/2 z-10 flex h-28 w-28 sm:h-32 sm:w-32 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-[#09090B]/94 px-3 text-center backdrop-blur-md transition-all duration-300"
+              className="absolute left-1/2 top-1/2 z-10 flex h-24 w-24 sm:h-28 sm:w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-[#09090B]/94 px-2.5 text-center backdrop-blur-md transition-all duration-300"
             >
               <div
                 style={{
                   background: PAPER_SURFACE_STYLE,
                   borderColor: activeCategoryMeta.rimColor,
                 }}
-                className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 shadow-sm"
+                className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 shadow-sm"
               >
                 <TechLogo
                   techId={activeTech.id}
                   surface="paper"
-                  className="h-5 w-5 sm:h-6 sm:w-6"
+                  className="h-5 w-5 sm:h-5.5 sm:w-5.5"
                 />
               </div>
-              <span className="mt-2 font-display text-[11px] sm:text-xs font-semibold text-[#F4F4F5] leading-tight line-clamp-1">
+              <span className="mt-1.5 font-display text-[10px] sm:text-xs font-semibold text-[#F4F4F5] leading-tight line-clamp-1">
                 {activeTech.shortLabel}
               </span>
               <span
                 style={{ color: activeCategoryMeta.badgeTextColor }}
-                className="mt-0.5 text-[10px] font-medium leading-none"
+                className="mt-0.5 text-[9px] sm:text-[10px] font-medium leading-none"
               >
                 {activeCategoryMeta.label}
               </span>
@@ -366,8 +387,8 @@ export function TechStackOrbit({
                   }}
                   className={`pointer-events-none absolute left-1/2 top-1/2 z-20 will-change-transform ${
                     isFocusedMode
-                      ? '-ml-7 -mt-7 h-14 w-14 sm:-ml-8 sm:-mt-8 sm:h-16 sm:w-16'
-                      : '-ml-[22px] -mt-[22px] h-11 w-11 sm:-ml-7 sm:-mt-7 sm:h-14 sm:w-14'
+                      ? '-ml-6 -mt-6 h-12 w-12 sm:-ml-[30px] sm:-mt-[30px] sm:h-[60px] sm:w-[60px]'
+                      : '-ml-[18px] -mt-[18px] h-9 w-9 sm:-ml-6 sm:-mt-6 sm:h-12 sm:w-12'
                   }`}
                 >
                   <button
@@ -386,7 +407,7 @@ export function TechStackOrbit({
                         : '0 6px 16px rgba(0, 0, 0, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(9, 9, 11, 0.5)',
                     }}
                     className={`group pointer-events-auto relative flex h-full w-full items-center justify-center rounded-full border-[2.5px] transition-[transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B] ${
-                      isSelected ? 'scale-112 z-30' : 'hover:scale-108'
+                      isSelected ? 'scale-115 z-30' : 'hover:scale-110'
                     }`}
                   >
                     <TechLogo
@@ -394,8 +415,8 @@ export function TechStackOrbit({
                       surface="paper"
                       className={`transition-transform duration-200 ${
                         isFocusedMode
-                          ? 'h-6 w-6 sm:h-7 sm:w-7'
-                          : 'h-5 w-5 sm:h-6 sm:w-6'
+                          ? 'h-5.5 w-5.5 sm:h-7 sm:w-7'
+                          : 'h-4 w-4 sm:h-5.5 sm:w-5.5'
                       }`}
                     />
                     <span
@@ -496,8 +517,8 @@ export function TechStackOrbit({
                     ) : (
                       <div className="sm:col-span-2 rounded-xl border border-[#27272A]/80 bg-[#09090B]/65 p-4">
                         <p className="text-sm leading-relaxed text-[#D4D4D8]">
-                          Part of my core full-stack toolkit for designing, storing, deploying,
-                          and maintaining reliable web and mobile releases.
+                          Part of my core engineering stack for building responsive interfaces,
+                          cross-platform mobile apps, and scalable backend services.
                         </p>
                       </div>
                     )}

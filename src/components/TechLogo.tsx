@@ -2,10 +2,15 @@ import {
   siAndroidstudio,
   siCapacitor,
   siCloudflarepages,
+  siCss,
   siFirebase,
+  siFlutter,
   siGithubactions,
   siGithubpages,
+  siHtml5,
+  siJavascript,
   siMysql,
+  siNodedotjs,
   siPwa,
   siReact,
   siRust,
@@ -16,6 +21,7 @@ import {
   siTidb,
   siTokio,
   siTypescript,
+  siVite,
   siWebassembly,
   type SimpleIcon,
 } from 'simple-icons';
@@ -34,11 +40,52 @@ const TECH_BRAND_MAP: Record<string, TechBrandVisual> = {
     paperColor: '#2563EB',
     glow: 'rgba(49, 120, 198, 0.35)',
   },
+  javascript: {
+    icon: siJavascript,
+    color: '#F7DF1E',
+    paperColor: '#CA8A04',
+    glow: 'rgba(247, 223, 30, 0.34)',
+  },
+  html: {
+    icon: siHtml5,
+    color: '#E34F26',
+    paperColor: '#DC2626',
+    glow: 'rgba(227, 79, 38, 0.34)',
+  },
+  css: {
+    icon: siCss,
+    color: '#663399',
+    paperColor: '#6D28D9',
+    glow: 'rgba(102, 51, 153, 0.34)',
+  },
+  vite: {
+    icon: siVite,
+    color: '#A78BFA',
+    paperColor: '#7C3AED',
+    glow: 'rgba(100, 108, 255, 0.36)',
+  },
   rust: {
     icon: siRust,
     color: '#F4813F',
     paperColor: '#C2410C',
     glow: 'rgba(244, 129, 63, 0.32)',
+  },
+  nodejs: {
+    icon: siNodedotjs,
+    color: '#5FA04E',
+    paperColor: '#15803D',
+    glow: 'rgba(95, 160, 78, 0.34)',
+  },
+  java: {
+    color: '#F89820',
+    paperColor: '#DC2626',
+    glow: 'rgba(234, 45, 46, 0.34)',
+  },
+  flutter: {
+    icon: siFlutter,
+    color: '#54C5F8',
+    paperColor: '#0284C7',
+    glow: 'rgba(2, 125, 253, 0.34)',
   },
   react: {
     icon: siReact,
@@ -182,6 +229,40 @@ export function TechLogo({
   className = 'h-6 w-6',
   surface = 'dark',
 }: TechLogoProps) {
+  if (techId === 'java') {
+    const steam = surface === 'paper' ? '#DC2626' : '#F87171';
+    const cup = surface === 'paper' ? '#1D4ED8' : '#60A5FA';
+    return (
+      <svg viewBox="0 0 24 24" role="img" aria-hidden="true" className={className}>
+        <path
+          d="M11.6 2.4c1.3 1.4-.4 2.5-.9 3.6-.5 1 .4 1.9 1.2 2.7-1.6-.6-2.8-1.8-2.3-3.3.4-1.2 2.2-1.9 2-3Z"
+          fill={steam}
+        />
+        <path
+          d="M14.7 3.8c1 .9-.2 1.8-.6 2.6-.3.7.3 1.3.9 1.9-1.1-.4-2-1.2-1.6-2.4.3-.9 1.4-1.3 1.3-2.1Z"
+          fill={steam}
+        />
+        <path
+          d="M5.5 10.6h10.8v4.2a4.6 4.6 0 0 1-4.6 4.6h-1.6a4.6 4.6 0 0 1-4.6-4.6v-4.2Z"
+          fill={cup}
+        />
+        <path
+          d="M16.3 11.7h1.4a2.3 2.3 0 0 1 0 4.6h-1.4"
+          fill="none"
+          stroke={cup}
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M4.5 21h13.5"
+          stroke={cup}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
   if (techId === 'figma') {
     return (
       <svg viewBox="0 0 24 24" role="img" aria-hidden="true" className={className}>
@@ -223,10 +304,7 @@ export function TechLogo({
           d="M17.6 2.3L8.9 10.3l-4.3-3.3-1.8.9 5.3 4.1-5.3 4.1 1.8.9 4.3-3.3 8.7 8V2.3Z"
           fill="#007ACC"
         />
-        <path
-          d="M17.6 2.3l3.6 1.7v16l-3.6 1.7V2.3Z"
-          fill="#1F9CF0"
-        />
+        <path d="M17.6 2.3l3.6 1.7v16l-3.6 1.7V2.3Z" fill="#1F9CF0" />
         <path
           d="M17.6 7.5L11.7 12l5.9 4.5V7.5Z"
           fill={surface === 'paper' ? '#F5F3EE' : '#09090B'}
