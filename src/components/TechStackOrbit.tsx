@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Pause, Play } from 'lucide-react';
-import { TECH_ORBIT_ITEMS } from '../data/portfolioData';
+import { TECH_CATEGORY_META, TECH_ORBIT_ITEMS } from '../data/portfolioData';
 import type {
   ProjectCaseStudy,
   TechOrbitCategory,
   TechOrbitItem,
 } from '../types/portfolio';
-import { getTechBrandColor, getTechBrandGlow, TechLogo } from './TechLogo';
+import { TechLogo } from './TechLogo';
 import { updateSpotlightPosition } from '../utils/spotlight';
 import { Reveal } from './Reveal';
 
@@ -17,16 +17,28 @@ interface TechStackOrbitProps {
   onTogglePause?: () => void;
 }
 
+interface PositionedOrbitNode {
+  item: TechOrbitItem;
+  track: 'inner' | 'outer' | 'focused';
+  baseAngleDeg: number;
+}
+
 const STACK_FILTERS: { id: TechOrbitCategory; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'web-ui', label: 'Web & UI' },
-  { id: 'rust-systems', label: 'Rust & Systems' },
-  { id: 'mobile-data', label: 'Mobile & Data' },
-  { id: 'design-ai', label: 'Design & AI' },
+  { id: 'frontend', label: 'Frontend' },
+  { id: 'backend', label: 'Backend' },
+  { id: 'mobile', label: 'Mobile' },
+  { id: 'database', label: 'Database' },
+  { id: 'hosting', label: 'Hosting' },
+  { id: 'design-ide', label: 'Design & IDE' },
 ];
 
-const INNER_DEG_PER_SEC = 16; // Clockwise continuous orbital speed
-const OUTER_DEG_PER_SEC = -11; // Counter-clockwise continuous orbital speed
+const INNER_DEG_PER_SEC = 15; // Clockwise continuous orbital speed
+const OUTER_DEG_PER_SEC = -10; // Counter-clockwise continuous orbital speed
+const FOCUSED_DEG_PER_SEC = 13; // Calm single-ring speed when inspecting one discipline
+
+const PAPER_SURFACE_STYLE =
+  'radial-gradient(circle at 34% 26%, #FAF8F3 0%, #F2EFE7 64%, #E6E1D5 100%)';
 
 export function TechStackOrbit({
   projects,
@@ -41,25 +53,54 @@ export function TechStackOrbit({
   const manualPaused = paused !== undefined ? paused : internalPaused;
   const togglePause = onTogglePause ?? (() => setInternalPaused((prev) => !prev));
 
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const pausedRef = useRef(manualPaused);
-  const radiiRef = useRef({ inner: 118, outer: 196 });
-  const anglesRef = useRef({ inner: 0, outer: 0 });
+  const isFocusedMode = activeFilter !== 'all';
 
-  useEffect(() => {
-    pausedRef.current = manualPaused;
-  }, [manualPaused]);
+  const orbitNodes: PositionedOrbitNode[] = useMemo(() => {
+    if (activeFilter === 'all') {
+      return TECH_ORBIT_ITEMS.map((item) => ({
+        item,
+        track: item.ring,
+        baseAngleDeg: item.angleDeg,
+      }));
+    }
 
-  const activeTech: TechOrbitItem = useMemo(
-    () => TECH_ORBIT_ITEMS.find((item) => item.id === activeTechId) ?? TECH_ORBIT_ITEMS[0],
-    [activeTechId],
-  );
+    const filtered = TECH_ORBIT_ITEMS.filter((item) => item.category === activeFilter);
+    const step = filtered.length > 0 ? 360 / filtered.length : 360;
+    return filtered.map((item, index) => ({
+      item,
+      track: 'focused',
+      baseAngleDeg: index * step - 90,
+    }));
+  }, [activeFilter]);
+
+  const activeTech: TechOrbitItem = useMemo(() => {
+    const exactMatch = orbitNodes.find((node) => node.item.id === activeTechId)?.item;
+    if (exactMatch) return exactMatch;
+    return orbitNodes[0]?.item ?? TECH_ORBIT_ITEMS[0];
+  }, [activeTechId, orbitNodes]);
+
+  const activeCategoryMeta = TECH_CATEGORY_META[activeTech.category];
+  const focusedCategoryMeta =
+    activeFilter !== 'all' ? TECH_CATEGORY_META[activeFilter] : activeCategoryMeta;
 
   const linkedProjects = useMemo(
     () => projects.filter((project) => activeTech.projectIds.includes(project.id)),
     [projects, activeTech],
   );
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pausedRef = useRef(manualPaused);
+  const orbitNodesRef = useRef<PositionedOrbitNode[]>(orbitNodes);
+  const radiiRef = useRef({ inner: 130, outer: 210, focused: 176 });
+  const anglesRef = useRef({ inner: 0, outer: 0, focused: 0 });
+  const positionNodesRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    pausedRef.current = manualPaused;
+  }, [manualPaused]);
+
+  orbitNodesRef.current = orbitNodes;
 
   // Measure orbital stage and run guaranteed nonstop 60fps delta-time orbit loop
   useEffect(() => {
@@ -67,22 +108,33 @@ export function TechStackOrbit({
     if (!stageEl) return;
 
     const updateRadii = () => {
-      const size = stageEl.clientWidth || 464;
+      const size = stageEl.clientWidth || 496;
       radiiRef.current = {
-        inner: size * 0.255,
-        outer: size * 0.422,
+        inner: size * 0.262,
+        outer: size * 0.424,
+        focused: size * 0.355,
       };
     };
 
     const positionNodes = () => {
-      const { inner: innerR, outer: outerR } = radiiRef.current;
-      const { inner: innerOffset, outer: outerOffset } = anglesRef.current;
+      const { inner: innerR, outer: outerR, focused: focusedR } = radiiRef.current;
+      const { inner: innerOffset, outer: outerOffset, focused: focusedOffset } = anglesRef.current;
 
-      for (const item of TECH_ORBIT_ITEMS) {
-        const el = nodeRefs.current[item.id];
+      for (const node of orbitNodesRef.current) {
+        const el = nodeRefs.current[node.item.id];
         if (!el) continue;
-        const radius = item.ring === 'inner' ? innerR : outerR;
-        const deg = item.angleDeg + (item.ring === 'inner' ? innerOffset : outerOffset);
+
+        let radius = outerR;
+        let offset = outerOffset;
+        if (node.track === 'inner') {
+          radius = innerR;
+          offset = innerOffset;
+        } else if (node.track === 'focused') {
+          radius = focusedR;
+          offset = focusedOffset;
+        }
+
+        const deg = node.baseAngleDeg + offset;
         const rad = (deg * Math.PI) / 180;
         const x = Math.cos(rad) * radius;
         const y = Math.sin(rad) * radius;
@@ -90,6 +142,7 @@ export function TechStackOrbit({
       }
     };
 
+    positionNodesRef.current = positionNodes;
     updateRadii();
     positionNodes();
 
@@ -115,6 +168,7 @@ export function TechStackOrbit({
       if (!pausedRef.current) {
         anglesRef.current.inner = (anglesRef.current.inner + INNER_DEG_PER_SEC * dt) % 360;
         anglesRef.current.outer = (anglesRef.current.outer + OUTER_DEG_PER_SEC * dt) % 360;
+        anglesRef.current.focused = (anglesRef.current.focused + FOCUSED_DEG_PER_SEC * dt) % 360;
         positionNodes();
       }
     };
@@ -127,18 +181,21 @@ export function TechStackOrbit({
     };
   }, []);
 
+  // Synchronously position newly mounted or re-orbited category nodes before paint
+  useLayoutEffect(() => {
+    positionNodesRef.current();
+  }, [orbitNodes]);
+
   const handleFilterChange = (category: TechOrbitCategory) => {
     setActiveFilter(category);
-    if (category !== 'all' && activeTech.category !== category) {
+    if (category !== 'all') {
+      anglesRef.current.focused = 0;
       const firstMatch = TECH_ORBIT_ITEMS.find((item) => item.category === category);
-      if (firstMatch) {
+      if (firstMatch && activeTech.category !== category) {
         setActiveTechId(firstMatch.id);
       }
     }
   };
-
-  const activeGlow = getTechBrandGlow(activeTech.id);
-  const activeColor = getTechBrandColor(activeTech.id);
 
   return (
     <section
@@ -147,28 +204,31 @@ export function TechStackOrbit({
       className="border-t border-[#27272A]/80 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-        {/* Centered Header + Centered Filter & Orbit Controls Above the Orbit */}
+        {/* Centered Header + Centered 6-Discipline Filter & Motion Controls Above the Orbit */}
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-medium text-[#60A5FA]">02. Interactive Stack</p>
-            <h2 className="mt-2 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F5]">
+            <h2 className="mt-2 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F5] [text-wrap:balance]">
               Tech stack in motion
             </h2>
             <p className="mt-2.5 text-sm sm:text-base text-[#A1A1AA]">
-              The languages, frameworks, design tools, and AI workflow platforms behind my work.
-              Hover or click any logo to inspect it.
+              Organized by layer across frontend, backend, mobile CI/CD, databases, hosting, and
+              daily tools. Pick a discipline to re-orbit it cleanly, or inspect any badge.
             </p>
           </div>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            {/* Category Spotlight Filters */}
+            {/* Six-Discipline Category Filters */}
             <div
               role="tablist"
-              aria-label="Highlight technologies by layer"
-              className="inline-flex flex-wrap items-center justify-center gap-1 rounded-xl border border-[#27272A] bg-[#111114]/78 p-1 backdrop-blur-md"
+              aria-label="Filter orbiting technologies by engineering layer"
+              className="inline-flex flex-wrap items-center justify-center gap-1 rounded-xl border border-[#27272A] bg-[#111114]/82 p-1 backdrop-blur-md"
             >
               {STACK_FILTERS.map((filter) => {
                 const isActive = activeFilter === filter.id;
+                const categoryMeta =
+                  filter.id === 'all' ? null : TECH_CATEGORY_META[filter.id];
+
                 return (
                   <button
                     key={filter.id}
@@ -176,10 +236,20 @@ export function TechStackOrbit({
                     type="button"
                     aria-selected={isActive}
                     onClick={() => handleFilterChange(filter.id)}
-                    className={`h-9 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                    style={
+                      isActive && categoryMeta
+                        ? {
+                            backgroundColor: `${categoryMeta.rimColor}24`,
+                            borderColor: categoryMeta.rimColor,
+                          }
+                        : undefined
+                    }
+                    className={`h-9 rounded-lg border px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                       isActive
-                        ? 'bg-[#3B82F6] text-white'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#18181B]'
+                        ? categoryMeta
+                          ? 'text-white'
+                          : 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                        : 'border-transparent text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#18181B]'
                     }`}
                   >
                     {filter.label}
@@ -188,12 +258,12 @@ export function TechStackOrbit({
               })}
             </div>
 
-            {/* Optional Pause / Play Orbit Button */}
+            {/* Pause / Play Orbit Button */}
             <button
               type="button"
               onClick={togglePause}
               aria-pressed={manualPaused}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#27272A] bg-[#111114]/78 px-4 text-xs font-medium text-[#E4E4E7] backdrop-blur-md hover:border-[#3F3F46] hover:bg-[#18181B] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#27272A] bg-[#111114]/82 px-4 text-xs font-medium text-[#E4E4E7] backdrop-blur-md hover:border-[#3F3F46] hover:bg-[#18181B] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
             >
               {manualPaused ? (
                 <>
@@ -210,51 +280,83 @@ export function TechStackOrbit({
           </div>
         </Reveal>
 
-        {/* Center: Nonstop Concentric Circular Orbit Stage */}
+        {/* Center: Dynamic Concentric Circular Orbit Stage with Warm Matte Paper Medallions */}
         <div className="mt-10 flex items-center justify-center">
           <div
             ref={stageRef}
-            className="relative h-[336px] w-[336px] sm:h-[468px] sm:w-[468px] select-none"
+            className="relative h-[352px] w-[352px] sm:h-[496px] sm:w-[496px] select-none"
           >
-            {/* Subtle Ambient Center Glow Tinted to Active Brand */}
+            {/* Subtle Ambient Center Glow Tinted to Active Category Rim */}
             <div
               aria-hidden="true"
-              style={{ backgroundColor: activeGlow }}
+              style={{ backgroundColor: activeCategoryMeta.glowColor }}
               className="pointer-events-none absolute inset-[26%] rounded-full opacity-35 blur-3xl transition-colors duration-300"
             />
 
-            {/* Outer Hairline Track (diameter = 84.4% of stage) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 h-[84.4%] w-[84.4%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]"
-            />
+            {/* Orbital Hairline Tracks: Dual Rings in All View, Single Focal Ring in Category View */}
+            {isFocusedMode ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[88%] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]/50"
+                />
+                <div
+                  aria-hidden="true"
+                  style={{ borderColor: `${focusedCategoryMeta.rimColor}55` }}
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[71%] w-[71%] -translate-x-1/2 -translate-y-1/2 rounded-full border transition-colors duration-300"
+                />
+              </>
+            ) : (
+              <>
+                {/* Outer Hairline Track (diameter = 84.8% of stage) */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[84.8%] w-[84.8%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]"
+                />
+                {/* Inner Hairline Track (diameter = 52.4% of stage) */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-[52.4%] w-[52.4%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]"
+                />
+              </>
+            )}
 
-            {/* Inner Hairline Track (diameter = 51% of stage) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 h-[51%] w-[51%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]"
-            />
-
-            {/* Center Focal Hub with Active Official Brand Logo */}
+            {/* Center Focal Hub Echoing Active Paper Medallion & Category Rim */}
             <div
               style={{
-                borderColor: `${activeColor}55`,
-                boxShadow: `0 0 32px ${activeGlow}`,
+                borderColor: `${activeCategoryMeta.rimColor}88`,
+                boxShadow: `0 0 34px ${activeCategoryMeta.glowColor}`,
               }}
-              className="absolute left-1/2 top-1/2 z-10 flex h-24 w-24 sm:h-28 sm:w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border bg-[#09090B]/92 px-2 text-center backdrop-blur-md transition-all duration-300"
+              className="absolute left-1/2 top-1/2 z-10 flex h-28 w-28 sm:h-32 sm:w-32 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-[#09090B]/94 px-3 text-center backdrop-blur-md transition-all duration-300"
             >
-              <TechLogo techId={activeTech.id} className="h-7 w-7 sm:h-8 sm:w-8" />
-              <span className="mt-1.5 font-display text-[11px] sm:text-xs font-semibold text-[#F4F4F5] leading-tight">
-                {activeTech.name}
+              <div
+                style={{
+                  background: PAPER_SURFACE_STYLE,
+                  borderColor: activeCategoryMeta.rimColor,
+                }}
+                className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 shadow-sm"
+              >
+                <TechLogo
+                  techId={activeTech.id}
+                  surface="paper"
+                  className="h-5 w-5 sm:h-6 sm:w-6"
+                />
+              </div>
+              <span className="mt-2 font-display text-[11px] sm:text-xs font-semibold text-[#F4F4F5] leading-tight line-clamp-1">
+                {activeTech.shortLabel}
+              </span>
+              <span
+                style={{ color: activeCategoryMeta.badgeTextColor }}
+                className="mt-0.5 text-[10px] font-medium leading-none"
+              >
+                {activeCategoryMeta.label}
               </span>
             </div>
 
-            {/* Orbiting Tech Logo Nodes (GPU translate3d, upright natively, playing by default) */}
-            {TECH_ORBIT_ITEMS.map((item) => {
+            {/* Orbiting Warm Matte Paper Medallions with Category-Colored Outer Rims */}
+            {orbitNodes.map(({ item }) => {
               const isSelected = item.id === activeTech.id;
-              const isDimmed = activeFilter !== 'all' && item.category !== activeFilter;
-              const brandColor = getTechBrandColor(item.id);
-              const brandGlow = getTechBrandGlow(item.id);
+              const categoryMeta = TECH_CATEGORY_META[item.category];
 
               return (
                 <div
@@ -262,33 +364,39 @@ export function TechStackOrbit({
                   ref={(el) => {
                     nodeRefs.current[item.id] = el;
                   }}
-                  className="pointer-events-none absolute left-1/2 top-1/2 z-20 -ml-7 -mt-7 sm:-ml-8 sm:-mt-8 h-14 w-14 sm:h-16 sm:w-16 will-change-transform"
+                  className={`pointer-events-none absolute left-1/2 top-1/2 z-20 will-change-transform ${
+                    isFocusedMode
+                      ? '-ml-7 -mt-7 h-14 w-14 sm:-ml-8 sm:-mt-8 sm:h-16 sm:w-16'
+                      : '-ml-[22px] -mt-[22px] h-11 w-11 sm:-ml-7 sm:-mt-7 sm:h-14 sm:w-14'
+                  }`}
                 >
                   <button
                     type="button"
-                    title={item.name}
+                    title={`${item.name} (${categoryMeta.label})`}
                     onClick={() => setActiveTechId(item.id)}
                     onMouseEnter={() => setActiveTechId(item.id)}
                     onFocus={() => setActiveTechId(item.id)}
-                    aria-label={`${item.name}, ${item.categoryLabel}`}
+                    aria-label={`${item.name}, ${categoryMeta.label}, ${item.categoryLabel}`}
                     aria-pressed={isSelected}
-                    style={
-                      isSelected
-                        ? {
-                            borderColor: brandColor,
-                            boxShadow: `0 0 24px ${brandGlow}`,
-                          }
-                        : undefined
-                    }
-                    className={`group pointer-events-auto relative flex h-full w-full items-center justify-center rounded-full border backdrop-blur-md transition-[border-color,background-color,opacity,transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] ${
-                      isSelected
-                        ? 'bg-[#14141A]/95 scale-112'
-                        : 'border-[#27272A] bg-[#111114]/90 hover:border-[#3F3F46] hover:bg-[#18181B]/95'
-                    } ${isDimmed ? 'opacity-25 scale-90' : 'opacity-100'}`}
+                    style={{
+                      background: PAPER_SURFACE_STYLE,
+                      borderColor: categoryMeta.rimColor,
+                      boxShadow: isSelected
+                        ? `0 0 24px ${categoryMeta.glowColor}, 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.95)`
+                        : '0 6px 16px rgba(0, 0, 0, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(9, 9, 11, 0.5)',
+                    }}
+                    className={`group pointer-events-auto relative flex h-full w-full items-center justify-center rounded-full border-[2.5px] transition-[transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B] ${
+                      isSelected ? 'scale-112 z-30' : 'hover:scale-108'
+                    }`}
                   >
                     <TechLogo
                       techId={item.id}
-                      className="h-6 w-6 sm:h-7 sm:w-7 transition-transform duration-200"
+                      surface="paper"
+                      className={`transition-transform duration-200 ${
+                        isFocusedMode
+                          ? 'h-6 w-6 sm:h-7 sm:w-7'
+                          : 'h-5 w-5 sm:h-6 sm:w-6'
+                      }`}
                     />
                     <span
                       aria-hidden="true"
@@ -307,34 +415,40 @@ export function TechStackOrbit({
         <Reveal delayMs={80} className="mt-10 mx-auto max-w-5xl">
           <div
             onPointerMove={updateSpotlightPosition}
-            className="spotlight-card rounded-2xl border border-[#27272A] bg-[#111114]/80 p-6 sm:p-8 backdrop-blur-md transition-colors hover:border-[#3F3F46]"
+            className="spotlight-card rounded-2xl border border-[#27272A] bg-[#111114]/82 p-6 sm:p-8 backdrop-blur-md transition-colors hover:border-[#3F3F46]"
           >
             <div className="relative z-10">
               <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-8 items-start">
-                {/* Left Column: Active Technology Summary */}
+                {/* Left Column: Active Technology Summary with Warm Paper Badge */}
                 <div className="lg:col-span-5">
                   <div className="flex items-center gap-4">
                     <div
                       style={{
-                        borderColor: `${activeColor}44`,
-                        boxShadow: `0 0 20px ${activeGlow}`,
+                        background: PAPER_SURFACE_STYLE,
+                        borderColor: activeCategoryMeta.rimColor,
+                        boxShadow: `0 0 22px ${activeCategoryMeta.glowColor}`,
                       }}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-[#09090B]/90"
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2"
                     >
-                      <TechLogo techId={activeTech.id} className="h-6 w-6" />
+                      <TechLogo
+                        techId={activeTech.id}
+                        surface="paper"
+                        className="h-6 w-6"
+                      />
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
-                        <span className="text-[#60A5FA] font-medium">
-                          {activeTech.categoryLabel}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA]">
+                        <span
+                          style={{ color: activeCategoryMeta.badgeTextColor }}
+                          className="font-medium"
+                        >
+                          {activeCategoryMeta.label}
                         </span>
                         <span aria-hidden="true" className="text-[#52525B]">
                           ·
                         </span>
-                        <span>
-                          {activeTech.ring === 'inner' ? 'Core Stack' : 'Platform & Tooling'}
-                        </span>
+                        <span>{activeTech.categoryLabel}</span>
                       </div>
 
                       <h3 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#F4F4F5] truncate">
@@ -351,8 +465,8 @@ export function TechStackOrbit({
                 {/* Right Column: Horizontal 2-Up Linked Projects Grid */}
                 <div className="lg:col-span-7 lg:border-l lg:border-[#27272A]/80 lg:pl-8">
                   <p className="text-xs font-medium text-[#A1A1AA]">
-                    {activeTech.category === 'design-ai'
-                      ? 'Where it fits in my workflow'
+                    {activeTech.category === 'design-ide'
+                      ? 'Used across these builds'
                       : 'Used in pinned work'}
                   </p>
 
@@ -382,8 +496,8 @@ export function TechStackOrbit({
                     ) : (
                       <div className="sm:col-span-2 rounded-xl border border-[#27272A]/80 bg-[#09090B]/65 p-4">
                         <p className="text-sm leading-relaxed text-[#D4D4D8]">
-                          Part of my day-to-day toolkit for wireframing interfaces, exploring
-                          layouts, and building faster from first sketch to shipped code.
+                          Part of my core full-stack toolkit for designing, storing, deploying,
+                          and maintaining reliable web and mobile releases.
                         </p>
                       </div>
                     )}
@@ -391,20 +505,29 @@ export function TechStackOrbit({
                 </div>
               </div>
 
-              {/* Bottom Horizontal Quick-Pick Index with Real Logos */}
+              {/* Bottom Horizontal Quick-Pick Index Synchronized with Active Filter */}
               <div className="mt-6 border-t border-[#27272A]/80 pt-5">
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {TECH_ORBIT_ITEMS.map((item) => {
+                  {orbitNodes.map(({ item }) => {
                     const selected = item.id === activeTech.id;
+                    const categoryMeta = TECH_CATEGORY_META[item.category];
                     return (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => setActiveTechId(item.id)}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                        style={
                           selected
-                            ? 'bg-[#3B82F6]/20 border border-[#3B82F6] text-white'
-                            : 'border border-[#27272A] bg-[#09090B]/80 text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#F4F4F5]'
+                            ? {
+                                borderColor: categoryMeta.rimColor,
+                                backgroundColor: `${categoryMeta.rimColor}22`,
+                              }
+                            : undefined
+                        }
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                          selected
+                            ? 'text-white'
+                            : 'border-[#27272A] bg-[#09090B]/80 text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#F4F4F5]'
                         }`}
                       >
                         <TechLogo techId={item.id} className="h-3.5 w-3.5 shrink-0" />

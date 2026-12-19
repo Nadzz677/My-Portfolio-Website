@@ -117,16 +117,28 @@ export type GitHubSyncSource = 'live' | 'cache' | 'fallback';
 
 export type TechOrbitCategory =
   | 'all'
-  | 'web-ui'
-  | 'rust-systems'
-  | 'mobile-data'
-  | 'design-ai';
+  | 'frontend'
+  | 'backend'
+  | 'mobile'
+  | 'database'
+  | 'hosting'
+  | 'design-ide';
+
+export type TechOrbitDiscipline = Exclude<TechOrbitCategory, 'all'>;
+
+export interface TechCategoryMeta {
+  id: TechOrbitDiscipline;
+  label: string;
+  rimColor: string;
+  glowColor: string;
+  badgeTextColor: string;
+}
 
 export interface TechOrbitItem {
   id: string;
   name: string;
   shortLabel: string;
-  category: Exclude<TechOrbitCategory, 'all'>;
+  category: TechOrbitDiscipline;
   categoryLabel: string;
   ring: 'inner' | 'outer';
   angleDeg: number;
