@@ -36,11 +36,7 @@ export function TechStackOrbit({
 }: TechStackOrbitProps) {
   const [activeTechId, setActiveTechId] = useState<string>(TECH_ORBIT_ITEMS[0].id);
   const [activeFilter, setActiveFilter] = useState<TechOrbitCategory>('all');
-  const [internalPaused, setInternalPaused] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false,
-  );
+  const [internalPaused, setInternalPaused] = useState(false);
 
   const manualPaused = paused !== undefined ? paused : internalPaused;
   const togglePause = onTogglePause ?? (() => setInternalPaused((prev) => !prev));
@@ -151,10 +147,9 @@ export function TechStackOrbit({
       className="border-t border-[#27272A]/80 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-        {/* Section Header + Filter & Optional Pause Controls */}
+        {/* Centered Header + Centered Filter & Orbit Controls Above the Orbit */}
         <Reveal>
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-xl">
+          <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-medium text-[#60A5FA]">02. Interactive Stack</p>
             <h2 className="mt-2 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F5]">
               Tech stack in motion
@@ -165,12 +160,12 @@ export function TechStackOrbit({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             {/* Category Spotlight Filters */}
             <div
               role="tablist"
               aria-label="Highlight technologies by layer"
-              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#27272A] bg-[#111114]/78 p-1 backdrop-blur-md"
+              className="inline-flex flex-wrap items-center justify-center gap-1 rounded-xl border border-[#27272A] bg-[#111114]/78 p-1 backdrop-blur-md"
             >
               {STACK_FILTERS.map((filter) => {
                 const isActive = activeFilter === filter.id;
@@ -213,183 +208,192 @@ export function TechStackOrbit({
               )}
             </button>
           </div>
-          </div>
         </Reveal>
 
-        {/* Main Stage: Nonstop Concentric Orbital Animation + Selected Briefing Card */}
-        <div className="mt-12 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left: Nonstop Concentric Circular Orbit */}
-          <div className="flex items-center justify-center lg:col-span-7">
+        {/* Center: Nonstop Concentric Circular Orbit Stage */}
+        <div className="mt-10 flex items-center justify-center">
+          <div
+            ref={stageRef}
+            className="relative h-[336px] w-[336px] sm:h-[468px] sm:w-[468px] select-none"
+          >
+            {/* Subtle Ambient Center Glow Tinted to Active Brand */}
             <div
-              ref={stageRef}
-              className="relative h-[336px] w-[336px] sm:h-[464px] sm:w-[464px] select-none"
+              aria-hidden="true"
+              style={{ backgroundColor: activeGlow }}
+              className="pointer-events-none absolute inset-[26%] rounded-full opacity-35 blur-3xl transition-colors duration-300"
+            />
+
+            {/* Outer Hairline Track (diameter = 84.4% of stage) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[84.4%] w-[84.4%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]"
+            />
+
+            {/* Inner Hairline Track (diameter = 51% of stage) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[51%] w-[51%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]"
+            />
+
+            {/* Center Focal Hub with Active Official Brand Logo */}
+            <div
+              style={{
+                borderColor: `${activeColor}55`,
+                boxShadow: `0 0 32px ${activeGlow}`,
+              }}
+              className="absolute left-1/2 top-1/2 z-10 flex h-24 w-24 sm:h-28 sm:w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border bg-[#09090B]/92 px-2 text-center backdrop-blur-md transition-all duration-300"
             >
-              {/* Subtle Ambient Center Glow Tinted to Active Brand */}
-              <div
-                aria-hidden="true"
-                style={{ backgroundColor: activeGlow }}
-                className="pointer-events-none absolute inset-[26%] rounded-full opacity-35 blur-3xl transition-colors duration-300"
-              />
-
-              {/* Outer Hairline Track (diameter = 84.4% of stage) */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-[84.4%] w-[84.4%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#27272A]"
-              />
-
-              {/* Inner Hairline Track (diameter = 51% of stage) */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-[51%] w-[51%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#27272A]"
-              />
-
-              {/* Center Focal Hub with Active Official Brand Logo */}
-              <div
-                style={{
-                  borderColor: `${activeColor}55`,
-                  boxShadow: `0 0 32px ${activeGlow}`,
-                }}
-                className="absolute left-1/2 top-1/2 z-10 flex h-24 w-24 sm:h-28 sm:w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border bg-[#09090B]/92 px-2 text-center backdrop-blur-md transition-all duration-300"
-              >
-                <TechLogo techId={activeTech.id} className="h-7 w-7 sm:h-8 sm:w-8" />
-                <span className="mt-1.5 font-display text-[11px] sm:text-xs font-semibold text-[#F4F4F5] leading-tight">
-                  {activeTech.name}
-                </span>
-              </div>
-
-              {/* Orbiting Tech Logo Nodes (GPU translate3d, upright natively, nonstop) */}
-              {TECH_ORBIT_ITEMS.map((item) => {
-                const isSelected = item.id === activeTech.id;
-                const isDimmed = activeFilter !== 'all' && item.category !== activeFilter;
-                const brandColor = getTechBrandColor(item.id);
-                const brandGlow = getTechBrandGlow(item.id);
-
-                return (
-                  <div
-                    key={item.id}
-                    ref={(el) => {
-                      nodeRefs.current[item.id] = el;
-                    }}
-                    className="pointer-events-none absolute left-1/2 top-1/2 z-20 -ml-7 -mt-7 sm:-ml-8 sm:-mt-8 h-14 w-14 sm:h-16 sm:w-16 will-change-transform"
-                  >
-                    <button
-                      type="button"
-                      title={item.name}
-                      onClick={() => setActiveTechId(item.id)}
-                      onMouseEnter={() => setActiveTechId(item.id)}
-                      onFocus={() => setActiveTechId(item.id)}
-                      aria-label={`${item.name}, ${item.categoryLabel}`}
-                      aria-pressed={isSelected}
-                      style={
-                        isSelected
-                          ? {
-                              borderColor: brandColor,
-                              boxShadow: `0 0 24px ${brandGlow}`,
-                            }
-                          : undefined
-                      }
-                      className={`group pointer-events-auto relative flex h-full w-full items-center justify-center rounded-full border backdrop-blur-md transition-[border-color,background-color,opacity,transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] ${
-                        isSelected
-                          ? 'bg-[#14141A]/95 scale-112'
-                          : 'border-[#27272A] bg-[#111114]/90 hover:border-[#3F3F46] hover:bg-[#18181B]/95'
-                      } ${isDimmed ? 'opacity-25 scale-90' : 'opacity-100'}`}
-                    >
-                      <TechLogo
-                        techId={item.id}
-                        className="h-6 w-6 sm:h-7 sm:w-7 transition-transform duration-200"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-md border border-[#27272A] bg-[#09090B]/95 px-2 py-0.5 font-mono text-[10px] font-medium text-[#F4F4F5] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 whitespace-nowrap"
-                      >
-                        {item.shortLabel}
-                      </span>
-                    </button>
-                  </div>
-                );
-              })}
+              <TechLogo techId={activeTech.id} className="h-7 w-7 sm:h-8 sm:w-8" />
+              <span className="mt-1.5 font-display text-[11px] sm:text-xs font-semibold text-[#F4F4F5] leading-tight">
+                {activeTech.name}
+              </span>
             </div>
-          </div>
 
-          {/* Right: Crisp Softly Translucent Briefing Card for Selected Tech */}
-          <Reveal delayMs={100} className="lg:col-span-5">
-            <div
-              onPointerMove={updateSpotlightPosition}
-              className="spotlight-card rounded-2xl border border-[#27272A] bg-[#111114]/78 p-6 sm:p-8 backdrop-blur-md transition-colors hover:border-[#3F3F46]"
-            >
-              <div className="relative z-10">
-              <div className="flex items-center gap-4">
+            {/* Orbiting Tech Logo Nodes (GPU translate3d, upright natively, playing by default) */}
+            {TECH_ORBIT_ITEMS.map((item) => {
+              const isSelected = item.id === activeTech.id;
+              const isDimmed = activeFilter !== 'all' && item.category !== activeFilter;
+              const brandColor = getTechBrandColor(item.id);
+              const brandGlow = getTechBrandGlow(item.id);
+
+              return (
                 <div
-                  style={{
-                    borderColor: `${activeColor}44`,
-                    boxShadow: `0 0 20px ${activeGlow}`,
+                  key={item.id}
+                  ref={(el) => {
+                    nodeRefs.current[item.id] = el;
                   }}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-[#09090B]/90"
+                  className="pointer-events-none absolute left-1/2 top-1/2 z-20 -ml-7 -mt-7 sm:-ml-8 sm:-mt-8 h-14 w-14 sm:h-16 sm:w-16 will-change-transform"
                 >
-                  <TechLogo techId={activeTech.id} className="h-6 w-6" />
-                </div>
-
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
-                    <span className="text-[#60A5FA] font-medium">{activeTech.categoryLabel}</span>
-                    <span aria-hidden="true" className="text-[#52525B]">
-                      ·
+                  <button
+                    type="button"
+                    title={item.name}
+                    onClick={() => setActiveTechId(item.id)}
+                    onMouseEnter={() => setActiveTechId(item.id)}
+                    onFocus={() => setActiveTechId(item.id)}
+                    aria-label={`${item.name}, ${item.categoryLabel}`}
+                    aria-pressed={isSelected}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: brandColor,
+                            boxShadow: `0 0 24px ${brandGlow}`,
+                          }
+                        : undefined
+                    }
+                    className={`group pointer-events-auto relative flex h-full w-full items-center justify-center rounded-full border backdrop-blur-md transition-[border-color,background-color,opacity,transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] ${
+                      isSelected
+                        ? 'bg-[#14141A]/95 scale-112'
+                        : 'border-[#27272A] bg-[#111114]/90 hover:border-[#3F3F46] hover:bg-[#18181B]/95'
+                    } ${isDimmed ? 'opacity-25 scale-90' : 'opacity-100'}`}
+                  >
+                    <TechLogo
+                      techId={item.id}
+                      className="h-6 w-6 sm:h-7 sm:w-7 transition-transform duration-200"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-md border border-[#27272A] bg-[#09090B]/95 px-2 py-0.5 font-mono text-[10px] font-medium text-[#F4F4F5] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 whitespace-nowrap"
+                    >
+                      {item.shortLabel}
                     </span>
-                    <span>{activeTech.ring === 'inner' ? 'Core Stack' : 'Platform & Tooling'}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Below Orbit: Horizontal Explanation Panel (locked min-height prevents layout shift) */}
+        <Reveal delayMs={80} className="mt-10 mx-auto max-w-5xl">
+          <div
+            onPointerMove={updateSpotlightPosition}
+            className="spotlight-card rounded-2xl border border-[#27272A] bg-[#111114]/80 p-6 sm:p-8 backdrop-blur-md transition-colors hover:border-[#3F3F46]"
+          >
+            <div className="relative z-10">
+              <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-8 items-start">
+                {/* Left Column: Active Technology Summary */}
+                <div className="lg:col-span-5">
+                  <div className="flex items-center gap-4">
+                    <div
+                      style={{
+                        borderColor: `${activeColor}44`,
+                        boxShadow: `0 0 20px ${activeGlow}`,
+                      }}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-[#09090B]/90"
+                    >
+                      <TechLogo techId={activeTech.id} className="h-6 w-6" />
+                    </div>
+
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
+                        <span className="text-[#60A5FA] font-medium">
+                          {activeTech.categoryLabel}
+                        </span>
+                        <span aria-hidden="true" className="text-[#52525B]">
+                          ·
+                        </span>
+                        <span>
+                          {activeTech.ring === 'inner' ? 'Core Stack' : 'Platform & Tooling'}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#F4F4F5] truncate">
+                        {activeTech.name}
+                      </h3>
+                    </div>
                   </div>
 
-                  <h3 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#F4F4F5] truncate">
-                    {activeTech.name}
-                  </h3>
+                  <p className="mt-4 min-h-[3.5rem] text-sm sm:text-base leading-relaxed text-[#A1A1AA]">
+                    {activeTech.brief}
+                  </p>
+                </div>
+
+                {/* Right Column: Horizontal 2-Up Linked Projects Grid */}
+                <div className="lg:col-span-7 lg:border-l lg:border-[#27272A]/80 lg:pl-8">
+                  <p className="text-xs font-medium text-[#A1A1AA]">
+                    {activeTech.category === 'design-ai'
+                      ? 'Where it fits in my workflow'
+                      : 'Used in pinned work'}
+                  </p>
+
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 min-h-[140px] content-start">
+                    {linkedProjects.length > 0 ? (
+                      linkedProjects.map((project) => (
+                        <button
+                          key={project.id}
+                          type="button"
+                          onClick={() => onSelectProject(project)}
+                          className="group flex items-center justify-between gap-3 rounded-xl border border-[#27272A]/80 bg-[#09090B]/65 px-3.5 py-3 text-left transition-colors hover:border-[#3F3F46] hover:bg-[#18181B]/75 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-sm font-semibold text-[#F4F4F5] group-hover:text-[#60A5FA] transition-colors truncate">
+                              {project.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[#A1A1AA] truncate">
+                              {project.subtitle}
+                            </p>
+                          </div>
+                          <ArrowUpRight
+                            className="h-4 w-4 shrink-0 text-[#71717A] group-hover:text-[#60A5FA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      ))
+                    ) : (
+                      <div className="sm:col-span-2 rounded-xl border border-[#27272A]/80 bg-[#09090B]/65 p-4">
+                        <p className="text-sm leading-relaxed text-[#D4D4D8]">
+                          Part of my day-to-day toolkit for wireframing interfaces, exploring
+                          layouts, and building faster from first sketch to shipped code.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <p className="mt-4 min-h-[3.25rem] text-sm sm:text-base leading-relaxed text-[#A1A1AA]">
-                {activeTech.brief}
-              </p>
-
-              {/* Linked Case Studies (fixed min height prevents hover layout shift & auto-scroll) */}
-              <div className="mt-6 border-t border-[#27272A] pt-5 min-h-[276px]">
-                <p className="text-xs font-medium text-[#A1A1AA]">
-                  {activeTech.category === 'design-ai'
-                    ? 'Where it fits in my workflow'
-                    : 'Used in pinned work'}
-                </p>
-                {linkedProjects.length > 0 ? (
-                  <div className="mt-3 flex flex-col divide-y divide-[#27272A]/70">
-                    {linkedProjects.map((project) => (
-                      <button
-                        key={project.id}
-                        type="button"
-                        onClick={() => onSelectProject(project)}
-                        className="group flex items-center justify-between py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-sm"
-                      >
-                        <div className="min-w-0 pr-3">
-                          <p className="font-display text-sm font-semibold text-[#F4F4F5] group-hover:text-[#60A5FA] transition-colors">
-                            {project.title}
-                          </p>
-                          <p className="text-xs text-[#A1A1AA] truncate">{project.subtitle}</p>
-                        </div>
-                        <ArrowUpRight
-                          className="h-4 w-4 shrink-0 text-[#71717A] group-hover:text-[#60A5FA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mt-3 rounded-xl border border-[#27272A]/80 bg-[#09090B]/60 p-4">
-                    <p className="text-sm leading-relaxed text-[#D4D4D8]">
-                      Part of my day-to-day toolkit for wireframing interfaces, exploring layouts,
-                      and building faster from first sketch to shipped code.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Compact Quick-Pick Index with Real Logos */}
-              <div className="mt-6 border-t border-[#27272A] pt-5">
-                <div className="flex flex-wrap gap-1.5">
+              {/* Bottom Horizontal Quick-Pick Index with Real Logos */}
+              <div className="mt-6 border-t border-[#27272A]/80 pt-5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   {TECH_ORBIT_ITEMS.map((item) => {
                     const selected = item.id === activeTech.id;
                     return (
@@ -410,10 +414,9 @@ export function TechStackOrbit({
                   })}
                 </div>
               </div>
-              </div>
             </div>
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

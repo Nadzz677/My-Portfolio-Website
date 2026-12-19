@@ -2,7 +2,7 @@ import { ArrowUpRight, ExternalLink, Github, Layers, Star } from 'lucide-react';
 import type { GitHubRepo, ProjectCaseStudy, ProjectCategory } from '../types/portfolio';
 import { updateSpotlightPosition } from '../utils/spotlight';
 import { Reveal } from './Reveal';
-import { StudioImage } from './StudioImage';
+import { ProjectScreenPreview } from './ProjectScreenPreview';
 
 interface ProjectShowcaseProps {
   projects: ProjectCaseStudy[];
@@ -75,40 +75,32 @@ export function ProjectShowcase({
           </div>
         </Reveal>
 
-        {/* Dynamic Bento Grid: Accessible Briefing Cards (no nested interactive role="button") */}
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Balanced 2x2 Showcase Grid with Real App Screens */}
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
           {filteredProjects.map((project, index) => {
-            const isFeaturedWide =
-              activeCategory === 'all' && project.prominence === 'featured' && index === 0;
             const liveRepo = pinnedRepos[project.repoName];
 
             return (
-              <Reveal
-                key={project.id}
-                delayMs={index * 70}
-                className={isFeaturedWide ? 'lg:col-span-2' : 'lg:col-span-1'}
-              >
+              <Reveal key={project.id} delayMs={index * 70}>
                 <article
                   onPointerMove={updateSpotlightPosition}
                   className="spotlight-card group flex h-full flex-col overflow-hidden rounded-2xl border border-[#27272A] bg-[#111114]/78 backdrop-blur-md transition-all duration-200 hover:border-[#3F3F46] hover:bg-[#16161B]/86 hover:-translate-y-0.5"
                 >
-                  {/* Clickable Artwork Button */}
+                  {/* Clickable Real Screen Preview */}
                   <button
                     type="button"
                     onClick={(e) => onSelectProject(project, e.currentTarget)}
                     aria-label={`Open ${project.title} case study`}
-                    className={`relative z-10 block w-full overflow-hidden bg-[#09090B] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] ${
-                      isFeaturedWide ? 'aspect-[16/9] lg:aspect-[21/10]' : 'aspect-[4/3]'
-                    }`}
+                    className="relative z-10 block aspect-[16/10] w-full overflow-hidden border-b border-[#27272A]/80 bg-[#09090B] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
                   >
-                    <StudioImage
+                    <ProjectScreenPreview
                       src={project.image}
                       alt={project.imageAlt}
                       title={project.title}
+                      screenFormat={project.screenFormat}
                       fallbackAccent={project.fallbackAccent}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.035]"
+                      variant="card"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111114]/80 via-transparent to-transparent" />
                   </button>
 
                   {/* Concise Briefing Body */}

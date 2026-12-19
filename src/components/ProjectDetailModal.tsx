@@ -15,7 +15,7 @@ import {
 import type { ProjectCaseStudy } from '../types/portfolio';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { ProjectInteractiveDemo } from './ProjectInteractiveDemo';
-import { StudioImage } from './StudioImage';
+import { ProjectScreenPreview } from './ProjectScreenPreview';
 
 interface ProjectDetailModalProps {
   project: ProjectCaseStudy | null;
@@ -284,14 +284,15 @@ export function ProjectDetailModal({
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {activeTab === 'overview' && (
             <div key={`${project.id}-overview`} className="animate-panel-fade space-y-8">
-              <div className="overflow-hidden rounded-xl border border-[#27272A] bg-[#09090B] aspect-[16/8]">
-                <StudioImage
+              <div className="overflow-hidden rounded-xl border border-[#27272A] bg-[#09090B]">
+                <ProjectScreenPreview
                   src={project.image}
                   alt={project.imageAlt}
                   title={project.title}
+                  screenFormat={project.screenFormat}
                   fallbackAccent={project.fallbackAccent}
+                  variant="modal"
                   priority
-                  className="h-full w-full object-cover"
                 />
               </div>
 

@@ -1,7 +1,3 @@
-import projectBurnerqrImg from '../assets/images/project_burnerqr.webp';
-import projectExifzeroImg from '../assets/images/project_exifzero.webp';
-import projectIveImg from '../assets/images/project_ive_archive.webp';
-import projectStoaImg from '../assets/images/project_stoa.webp';
 import type {
   DevelopmentPhase,
   GitHubCommitItem,
@@ -208,9 +204,10 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     timeframe: '2026',
     role: 'Creator & Full-Stack Engineer',
     prominence: 'featured',
-    image: projectStoaImg,
-    imageAlt: 'Fluted dark basalt classical Stoic columns in moody dark studio lighting',
-    fallbackAccent: 'from-[#292524]/70 via-[#111114] to-[#09090B]',
+    screenFormat: 'mobile',
+    image: '/assets/aistudio/image_ce14f176.png',
+    imageAlt: 'STOA mobile app screen showing Morning Reflection, Marcus Aurelius axiom of the day, and bottom navigation',
+    fallbackAccent: 'from-[#44403C]/65 via-[#1C1917] to-[#09090B]',
     summary:
       'A calm, distraction-free Stoic practice companion combining a Rust Axum + SQLx API, TiDB Cloud serverless persistence, and a Tauri v2 + React 19 Android application.',
     problem:
@@ -355,9 +352,10 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     timeframe: '2026',
     role: 'Creator & Systems Engineer',
     prominence: 'standard',
-    image: projectExifzeroImg,
-    imageAlt: 'Matte black camera lens paired with a cobalt obsidian optical prism on dark slate',
-    fallbackAccent: 'from-[#172554]/50 via-[#111114] to-[#09090B]',
+    screenFormat: 'desktop',
+    image: '/assets/aistudio/image_ae31127e.png',
+    imageAlt: 'ExifZero web app interface for local Rust and WebAssembly GPS and camera metadata scrubbing',
+    fallbackAccent: 'from-[#064E3B]/55 via-[#0F172A] to-[#09090B]',
     summary:
       'A 100% client-side, zero-knowledge metadata scrubber running a compiled Rust WebAssembly binary inside a dedicated Web Worker with strict CSP isolation.',
     problem:
@@ -489,9 +487,10 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     timeframe: '2026',
     role: 'Creator & Frontend Engineer',
     prominence: 'standard',
-    image: projectBurnerqrImg,
-    imageAlt: 'Matte obsidian anodized card with crisp geometric square matrix relief on dark slate',
-    fallbackAccent: 'from-[#1E293B]/60 via-[#111114] to-[#09090B]',
+    screenFormat: 'desktop',
+    image: '/assets/aistudio/image_274714be.png',
+    imageAlt: 'BurnerQR Studio desktop workbench showing Wi-Fi credentials form, 10 theme presets, and live QR preview card',
+    fallbackAccent: 'from-[#27272A]/65 via-[#111114] to-[#09090B]',
     summary:
       'A sleek Svelte 5 client-side studio generating static, zero-tracker QR cards with 10 printable themes, WCAG contrast checks, and an IndexedDB local vault.',
     problem:
@@ -618,9 +617,10 @@ export const PROJECT_CASE_STUDIES: ProjectCaseStudy[] = [
     timeframe: '2026',
     role: 'Creator & Cross-Platform Engineer',
     prominence: 'standard',
-    image: projectIveImg,
-    imageAlt: 'Frosted obsidian glass vinyl disc resting on dark charcoal slate in studio lighting',
-    fallbackAccent: 'from-[#172554]/45 via-[#18181B] to-[#09090B]',
+    screenFormat: 'mobile',
+    image: '/assets/aistudio/image_ac33f611.png',
+    imageAlt: 'IVE Dive Archive mobile app home screen with member showcase, Renegade mini-player, and bottom navigation',
+    fallbackAccent: 'from-[#4C0519]/65 via-[#18181B] to-[#09090B]',
     summary:
       'A cross-platform music discovery archive featuring a docked glass mini-player, O(1) catalog lookups, native haptics, and packaged Android APK & iOS IPA releases.',
     problem:

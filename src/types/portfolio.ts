@@ -43,6 +43,7 @@ export interface ProjectCaseStudy {
   timeframe: string;
   role: string;
   prominence: 'featured' | 'standard';
+  screenFormat: 'desktop' | 'mobile';
   image: string;
   imageAlt: string;
   fallbackAccent: string;

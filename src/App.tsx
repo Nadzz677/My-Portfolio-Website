@@ -54,11 +54,7 @@ export default function App() {
   );
   const [resumeOpen, setResumeOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [orbitPaused, setOrbitPaused] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false,
-  );
+  const [orbitPaused, setOrbitPaused] = useState(false);
 
   const [githubProfile, setGithubProfile] = useState<GitHubProfile>(FALLBACK_GITHUB_PROFILE);
   const [pinnedRepos, setPinnedRepos] =
